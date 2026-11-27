@@ -1,0 +1,35 @@
+
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: post-hack-db
+    environment:
+      POSTGRES_USER: post_energo
+      POSTGRES_PASSWORD: post_energo
+      POSTGRES_DB: post_energo
+    ports:
+      - "5438:5432"
+    volumes:
+      - post_hack_pgdata:/var/lib/postgresql/data
+
+  api:
+    build: .
+    container_name: post-hack-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://post_energo:post_energo@db:5432/post_energo
+      - SECRET_KEY=your_super_secret_key_change_in_prod
+      - ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=1440
+      - ENVIRONMENT=development
+      - UPLOAD_DIR=./uploads/photos
+    volumes:
+      - .:/app
+      - ./uploads:/app/uploads
+    depends_on:
+      - db
+
+volumes:
+  post_hack_pgdata:

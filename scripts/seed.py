@@ -8,7 +8,7 @@ from app.database.session import SessionLocal, engine
 from app.database.base import Base
 from app.users.models import User, UserRole
 from app.branches.models import Region, BranchType, Branch
-from app.resources.models import ResourceType, ResourceUnit
+from app.resources.models import ResourceType
 from app.core.security import get_password_hash
 
 def seed_db():
@@ -32,9 +32,8 @@ def seed_db():
 
         if not db.query(ResourceType).first():
             db.add_all([
-                ResourceType(id=1, name="Электроэнергия", unit=ResourceUnit.KWH),
-                ResourceType(id=2, name="Тепло", unit=ResourceUnit.GCAL),
-            ])
+                ResourceType(id=1, name="Электроэнергия", unit="кВт·ч"),
+                ResourceType(id=2, name="Тепло", unit="Гкал"),])
 
         # 2. Тестовые пользователи (пароль для всех: "password123")
         hashed_pw = get_password_hash("password123")

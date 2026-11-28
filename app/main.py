@@ -1,28 +1,36 @@
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
+from app.core.config import settings
+app = FastAPI(title="Почта.Энерго API", version="1.0.0")
 
-# Импортируем ВСЕ модели, чтобы SQLAlchemy их зарегистрировала
-from app.users.models import User
-from app.branches.models import Region, Branch, BranchType
-from app.resources.models import ResourceType, Meter, MeterReading, Tariff, Attendance
+# Настройка CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
+# Импорт роутеров
 from app.auth.router import router as auth_router
+from app.users.router import router as users_router
 from app.branches.router import router as branches_router
 from app.branches.photos import router as photos_router
-from app.users.router import router as users_router
+from app.resources.meters_router import router as meters_router
+from app.resources.readings_router import router as readings_router
+from app.resources.tariffs_router import router as tariffs_router
+from app.maintenance.router import router as works_router
 
-# Сначала создаём приложение
-app = FastAPI(title="Почта.Энерго API", version="0.1.0")
-
-# Подключаем статические файлы (для раздачи загруженных фото)
-app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
-
-# Регистрируем роутеры
+# Регистрация роутеров
 app.include_router(auth_router)
+app.include_router(users_router)
 app.include_router(branches_router)
 app.include_router(photos_router, prefix="/api/branches")
-app.include_router(users_router)
-
+app.include_router(meters_router)
+app.include_router(readings_router)
+app.include_router(tariffs_router)
+app.include_router(works_router)
 @app.get("/")
 def root():
     return {"message": "Почта.Энерго API работает"}

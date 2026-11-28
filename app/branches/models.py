@@ -22,6 +22,7 @@ class Branch(Base):
     name = Column(String, nullable=False)
     region_id = Column(Integer, ForeignKey("regions.id"), nullable=False)
     city = Column(String, nullable=False)
+    meters = relationship("Meter", back_populates="branch")
     address = Column(String, nullable=False)
     area = Column(Float, nullable=True)
     floors = Column(Integer, nullable=True)

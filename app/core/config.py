@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     ENVIRONMENT: str = "development"
     UPLOAD_DIR: str = "./uploads/photos"
+    AI_BASE_URL: str | None = None
+    AI_MODEL: str | None = None
+    AI_API_KEY: str | None = None
+    AI_TIMEOUT_SECONDS: float = 30
     # CORS: разрешённые origin из переменной окружения ALLOWED_ORIGINS.
     # Поддерживаются JSON-массив (["http://a", "http://b"]), строка через запятую
     # и одиночный origin. По умолчанию — фронтенд на http://localhost:3000.
@@ -46,6 +50,7 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+        extra = "ignore"  # .env.example also documents PostgreSQL container variables
 
 
 settings = Settings()

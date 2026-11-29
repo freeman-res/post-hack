@@ -71,7 +71,10 @@ class Analytics:
             raise ValueError("date_to must be on or after date_from")
         if query.threshold_pct < 0:
             raise ValueError("threshold_pct must be non-negative")
-        if query.branch_id is not None and query.branch_id in self.branches and not self._accessible(self.branches[query.branch_id]):
+        if query.branch_id is not None and (
+            query.branch_id not in self.branches
+            or not self._accessible(self.branches[query.branch_id])
+        ):
             raise Forbidden("Branch is outside the user's access scope")
         if query.region_id is not None and not any(
             self._accessible(b) and b.region_id == query.region_id for b in self.branches.values()
@@ -163,8 +166,9 @@ class Analytics:
         result.sort(key=lambda a: (a["period_start"], a["branch_id"], a["resource_type_id"]))
         return {"items": result, "total": len(result)}
 
-    def recommendations(self, query: Query) -> dict:
-        alerts = self.anomalies(query)["items"]
+    def recommendations(self, query: Query, alerts: list[dict] | None = None) -> dict:
+        if alerts is None:
+            alerts = self.anomalies(query)["items"]
         latest = {}
         for a in alerts:
             key = (a["branch_id"], a["resource_type_id"], a["unit"])
@@ -189,17 +193,21 @@ class Analytics:
                            "assumption": "Оценка для указанного периода при достижении уровня сравнения; требуется проверка причины"})
         return {"items": result, "total": len(result)}
 
-    def overview(self, query: Query, today: date | None = None) -> dict:
+    def overview(self, query: Query, today: date | None = None,
+                 recs: list[dict] | None = None, anomaly_count: int | None = None) -> dict:
         branches, rows = self._selected(query)
         costs = [o.cost_rub for o in rows if o.cost_rub is not None]
-        recs = self.recommendations(query)["items"]
+        if recs is None:
+            recs = self.recommendations(query)["items"]
+        if anomaly_count is None:
+            anomaly_count = self.anomalies(query)["total"]
         savings = [Decimal(r["potential_savings_rub"]) for r in recs if r["potential_savings_rub"] is not None]
         as_of = today or date.today()
         overdue = sum(1 for w in self.works if w.branch_id in branches and w.due_date < as_of
                       and w.status not in ("done", "cancelled"))
         return {"branch_count": len(branches), "cost_rub": number(sum(costs, ZERO)) if costs else None,
                 "cost_rows_missing": sum(o.cost_rub is None for o in rows),
-                "anomaly_count": self.anomalies(query)["total"], "overdue_work_count": overdue,
+                "anomaly_count": anomaly_count, "overdue_work_count": overdue,
                 "potential_savings_rub": number(sum(savings, ZERO)) if savings else None,
                 "savings_unestimated_count": sum(r["potential_savings_rub"] is None for r in recs)}
 

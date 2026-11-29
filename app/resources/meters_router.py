@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from app.database.session import get_db
-from app.resources.models import Meter, MeterStatus
+from app.resources.models import Meter, MeterStatus, ResourceType
 from app.resources.schemas import MeterCreate, MeterUpdate, MeterResponse
 from app.users.models import User, UserRole
 from app.core.deps import get_current_user, require_role, check_branch_access, filter_by_branch_scope
@@ -24,16 +24,19 @@ def get_meters(
         query = query.filter(Meter.branch_id == branch_id)
     # область по роли: admin — все, РМ — регион, остальные — своё отделение
     query = filter_by_branch_scope(query, current_user, Meter)
-    return query.offset(skip).limit(limit).all()
+    return query.order_by(Meter.id).offset(skip).limit(limit).all()
 
 @router.post("", response_model=MeterResponse, status_code=201)
 def create_meter(
     meter_data: MeterCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_role([UserRole.ADMIN, UserRole.BRANCH_HEAD]))
+    current_user: User = Depends(require_role([UserRole.ADMIN, UserRole.BRANCH_HEAD, UserRole.REGIONAL_MANAGER]))
 ):
     # создать счётчик можно только в отделении своей области (maintenance — запрещено)
     check_branch_access(current_user, meter_data.branch_id, db, require_write=True)
+    resource_type = db.get(ResourceType, meter_data.resource_type_id)
+    if resource_type is None or resource_type.is_archived:
+        raise HTTPException(status_code=422, detail="Resource type missing or archived")
 
     existing = db.query(Meter).filter(Meter.serial_number == meter_data.serial_number).first()
     if existing:

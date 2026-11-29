@@ -15,7 +15,6 @@ class ResourceType(Base):
     name = Column(String, unique=True, nullable=False)
     unit = Column(String, nullable=False)
     is_archived = Column(Boolean, default=False, nullable=False)
-    is_archived = Column(Boolean, default=False, nullable=False)  
 
 # Статусы счётчиков 
 class MeterStatus(str, enum.Enum):

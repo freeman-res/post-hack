@@ -4,7 +4,7 @@ from typing import Optional
 from app.resources.models import MeterStatus
 
 class MeterCreate(BaseModel):
-    serial_number: str
+    serial_number: str = Field(min_length=1, max_length=100)
     branch_id: int
     resource_type_id: int
     install_date: datetime

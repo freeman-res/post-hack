@@ -1,0 +1,10 @@
+[
+{"id": 1000, "name": "ООО «Демо-Сервис 1»", "contact_person": "Контакт 1", "phone": "+7 000 000-00-01", "email": "service1@example.com"},
+{"id": 1001, "name": "ООО «Демо-Сервис 2»", "contact_person": "Контакт 2", "phone": "+7 000 000-00-02", "email": "service2@example.com"},
+{"id": 1002, "name": "ООО «Демо-Сервис 3»", "contact_person": "Контакт 3", "phone": "+7 000 000-00-03", "email": "service3@example.com"},
+{"id": 1003, "name": "ООО «Демо-Сервис 4»", "contact_person": "Контакт 4", "phone": "+7 000 000-00-04", "email": "service4@example.com"},
+{"id": 1004, "name": "ООО «Демо-Сервис 5»", "contact_person": "Контакт 5", "phone": "+7 000 000-00-05", "email": "service5@example.com"},
+{"id": 1005, "name": "ООО «Демо-Сервис 6»", "contact_person": "Контакт 6", "phone": "+7 000 000-00-06", "email": "service6@example.com"},
+{"id": 1006, "name": "ООО «Демо-Сервис 7»", "contact_person": "Контакт 7", "phone": "+7 000 000-00-07", "email": "service7@example.com"},
+{"id": 1007, "name": "ООО «Демо-Сервис 8»", "contact_person": "Контакт 8", "phone": "+7 000 000-00-08", "email": "service8@example.com"}
+]

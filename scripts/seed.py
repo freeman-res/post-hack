@@ -3,6 +3,8 @@ import sys
 import os
 from datetime import datetime
 
+from sqlalchemy import text
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.database.session import SessionLocal, engine
@@ -108,12 +110,11 @@ def seed_db():
         # из-за чего первые же новые записи (например, POST /branches) давали PK conflict.
         # (только для PostgreSQL; на SQLite — не требуется)
         if str(engine.url).startswith("postgresql"):
-            from sqlalchemy import text
-            for t in ("regions", "branches", "branch_types", "resource_types",
-                      "users", "meters", "meter_readings", "tariffs", "attendance", "works"):
+            for t in ("regions", "branches", "branch_types", "resource_types"):
                 db.execute(text(
                     f"SELECT setval(pg_get_serial_sequence('{t}','id'), "
-                    f"COALESCE((SELECT MAX(id) FROM {t}), 1), true)"))
+                    f"COALESCE((SELECT MAX(id) FROM {t}), 1), "
+                    f"(SELECT MAX(id) IS NOT NULL FROM {t}))"))
             db.commit()
 
         print("✅ База данных успешно заполнена демонстрационными данными!")

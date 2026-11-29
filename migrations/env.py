@@ -19,6 +19,8 @@ from app.branches.models import Region, Branch, BranchType
 from app.resources.models import ResourceType, Meter, MeterReading, Tariff, Attendance
 from app.core.audit_models import AuditLog
 from app.branches.photo_models import BranchPhoto
+from app.dictionaries.models import EquipmentType, WorkType, CustomField, CustomValue
+from app.maintenance.models import Contractor, Equipment, MaintenanceTask, MaintenanceHistory
 config = context.config
 
 # Берем URL из нашего .env файла

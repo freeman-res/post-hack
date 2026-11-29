@@ -1,6 +1,7 @@
-﻿from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
 from sqlalchemy.orm import Session
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from typing import Optional
 import openpyxl
 import csv
@@ -9,7 +10,7 @@ import io
 from app.database.session import get_db
 from app.resources.models import Meter, MeterReading, Tariff
 from app.users.models import User, UserRole
-from app.core.deps import get_current_user, require_role
+from app.core.deps import get_current_user, require_role, check_branch_access
 from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/import", tags=["import"])
@@ -43,10 +44,11 @@ def _parse_reading_row(row, row_index):
         else:
             return None, f"Строка {row_index}: некорректная дата"
         
-        # Парсим значение
+        # Парсим значение. ВАЖНО: Decimal сохраняет дробную часть;
+        # прежний int(float(...)) терял ".75" и округлял показания вниз.
         try:
-            value = int(float(str(row[2]).strip()))
-        except (ValueError, TypeError):
+            value = Decimal(str(row[2]).strip())
+        except (ValueError, TypeError, InvalidOperation):
             return None, f"Строка {row_index}: значение должно быть числом"
         
         if value < 0:
@@ -74,7 +76,18 @@ async def import_readings(
     if ext not in ['xlsx', 'csv']:
         raise HTTPException(status_code=400, detail="Поддерживаются только файлы .xlsx и .csv")
     
-    content = await file.read()
+    MAX_IMPORT_SIZE = 5 * 1024 * 1024  # 5 MB
+    chunks = []
+    total_bytes = 0
+    while True:
+        chunk = await file.read(64 * 1024)
+        if not chunk:
+            break
+        total_bytes += len(chunk)
+        if total_bytes > MAX_IMPORT_SIZE:
+            raise HTTPException(status_code=413, detail="Файл слишком большой. Максимальный размер: 5 MB")
+        chunks.append(chunk)
+    content = b"".join(chunks)
     rows = []
     
     try:
@@ -92,6 +105,7 @@ async def import_readings(
         raise HTTPException(status_code=400, detail=f"Ошибка чтения файла: {str(e)}")
     
     report = {"total_rows": len(rows), "success_count": 0, "error_count": 0, "errors": []}
+    seen_pairs = set()  # дубликаты ВНУТРИ файла: (meter_id, reading_date)
     
     for idx, row in enumerate(rows, start=2):
         if not row or all(cell is None or str(cell).strip() == '' for cell in row):
@@ -109,15 +123,33 @@ async def import_readings(
             report["error_count"] += 1
             report["errors"].append({"row": idx, "error": f"Счётчик '{parsed['serial_number']}' не найден"})
             continue
+
+        # Импорт показаний — только в своей области (ТЗ п. 3); maintenance — запрещено
+        try:
+            check_branch_access(current_user, meter.branch_id, db, require_write=True)
+        except HTTPException as e:
+            if e.status_code == 403:
+                report["error_count"] += 1
+                report["errors"].append({"row": idx, "error": f"Нет доступа к отделению счётчика '{parsed['serial_number']}'"})
+                continue
+            raise
         
-        # Проверяем дубликат (тот же счётчик + дата)
+        # Дубликаты (тот же счётчик + дата): сначала внутри файла (set),
+        # затем в БД. В обоих случаях error_count увеличивается.
+        pair = (meter.id, parsed["reading_date"])
+        if pair in seen_pairs:
+            report["error_count"] += 1
+            report["errors"].append({"row": idx, "error": f"Дубликат внутри файла: {parsed['serial_number']} на {parsed['reading_date'].date()}", "skipped": True})
+            continue
         existing = db.query(MeterReading).filter(
             MeterReading.meter_id == meter.id,
             MeterReading.reading_date == parsed["reading_date"]
         ).first()
         if existing:
+            report["error_count"] += 1
             report["errors"].append({"row": idx, "error": f"Дубликат: показание на {parsed['reading_date'].date()} уже есть", "skipped": True})
             continue
+        seen_pairs.add(pair)
         
         # Проверяем, что новое показание не меньше предыдущего
         last_reading = db.query(MeterReading).filter(
@@ -125,7 +157,7 @@ async def import_readings(
         ).order_by(MeterReading.reading_date.desc()).first()
         last_value = last_reading.value if last_reading else meter.initial_reading
         
-        if parsed["value"] < last_value:
+        if parsed["value"] < Decimal(str(last_value)):
             report["error_count"] += 1
             report["errors"].append({
                 "row": idx, 
@@ -137,7 +169,9 @@ async def import_readings(
         new_reading = MeterReading(
             meter_id=meter.id,
             reading_date=parsed["reading_date"],
-            value=parsed["value"]
+            value=parsed["value"],
+            created_by=current_user.id,   # автор импорта
+            source="import",              # источник: импорт файла
         )
         db.add(new_reading)
         report["success_count"] += 1

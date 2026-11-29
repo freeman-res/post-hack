@@ -1,0 +1,35 @@
+# Секреты и локальное окружение — в образ не попадают
+.env
+.env.local
+.env.*.local
+
+# VCS
+.git
+.gitignore
+
+# Python-артефакты
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Виртуальные окружения
+.venv/
+venv/
+
+# Загруженные пользовательские файлы (в контейнере монтируются томом)
+uploads/
+
+# Тесты в прод-образе не нужны
+tests/
+
+# Docker/CI служебные файлы
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# IDE
+.idea/
+.vscode/

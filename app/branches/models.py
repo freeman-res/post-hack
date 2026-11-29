@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, DateTime
+from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, DateTime, CheckConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.database.base import Base
@@ -18,12 +18,15 @@ class BranchType(Base):
 
 class Branch(Base):
     __tablename__ = "branches"
+    __table_args__ = (
+        # Площадь отделения, если указана, должна быть положительной (NULL допустим — поле nullable)
+        CheckConstraint("area > 0", name="ck_branch_area_positive"),
+    )
     id = Column(Integer, primary_key=True, index=True)
     index = Column(String, nullable=False, index=True)
     name = Column(String, nullable=False)
     region_id = Column(Integer, ForeignKey("regions.id"), nullable=False)
     city = Column(String, nullable=False)
-    meters = relationship("Meter", back_populates="branch")
     address = Column(String, nullable=False)
     area = Column(Float, nullable=True)
     floors = Column(Integer, nullable=True)

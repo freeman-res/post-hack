@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Optional
 from app.resources.models import MeterStatus
@@ -11,7 +11,8 @@ class MeterCreate(BaseModel):
     verification_date: Optional[datetime] = None
     next_verification_date: Optional[datetime] = None
     status: MeterStatus = MeterStatus.ACTIVE
-    initial_reading: float = 0
+    # дробные начальные показания сохраняем как есть (float/Decimal -> float без округления)
+    initial_reading: float = Field(default=0, ge=0)
 
 class MeterUpdate(BaseModel):
     serial_number: Optional[str] = None
@@ -38,8 +39,11 @@ class ReadingResponse(BaseModel):
     meter_id: int
     reading_date: datetime
     value: float
-    consumption: float  # <-- БЫЛО int, СТАЛО float
+    # consumption=None => первое показание принято за базу (ТЗ п. 5)
+    consumption: Optional[float] = None
+    # cost=None при отсутствии тарифа; tariff_missing — явный признак (не 0.0)
     cost: Optional[float] = None
+    tariff_missing: bool = False
     created_at: Optional[datetime] = None
     
     class Config:

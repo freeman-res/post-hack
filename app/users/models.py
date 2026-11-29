@@ -23,5 +23,5 @@ class User(Base):
     
     is_active = Column(Boolean, default=True, nullable=False)
 
-    region = relationship("Region", foreign_keys=[region_id])
+    region = relationship("Region", foreign_keys=[region_id], back_populates="users")
     branch = relationship("Branch", foreign_keys=[branch_id])

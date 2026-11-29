@@ -1,9 +1,9 @@
-﻿from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.database.session import get_db
 from app.resources.models import Tariff
 from app.users.models import User, UserRole
-from app.core.deps import require_role
+from app.core.deps import get_current_user, require_role
 from pydantic import BaseModel
 from datetime import datetime
 from typing import Optional
@@ -38,5 +38,8 @@ def create_tariff(
     return new_tariff
 
 @router.get("", response_model=list[TariffResponse])
-def get_tariffs(db: Session = Depends(get_db)):
+def get_tariffs(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),  # тарифы закрыты от анонимных запросов
+):
     return db.query(Tariff).all()

@@ -104,6 +104,18 @@ def seed_db():
 
         db.commit()
 
+        # Синхронизация sequence-счётчиков: seed вставляет часть строк с фиксированными id,
+        # из-за чего первые же новые записи (например, POST /branches) давали PK conflict.
+        # (только для PostgreSQL; на SQLite — не требуется)
+        if str(engine.url).startswith("postgresql"):
+            from sqlalchemy import text
+            for t in ("regions", "branches", "branch_types", "resource_types",
+                      "users", "meters", "meter_readings", "tariffs", "attendance", "works"):
+                db.execute(text(
+                    f"SELECT setval(pg_get_serial_sequence('{t}','id'), "
+                    f"COALESCE((SELECT MAX(id) FROM {t}), 1), true)"))
+            db.commit()
+
         print("✅ База данных успешно заполнена демонстрационными данными!")
         print("🔑 Тестовые аккаунты (пароль для всех: password123):")
         for u in users_data:

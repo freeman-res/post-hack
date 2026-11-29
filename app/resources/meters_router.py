@@ -4,7 +4,8 @@ from app.database.session import get_db
 from app.resources.models import Meter, MeterStatus
 from app.resources.schemas import MeterCreate, MeterUpdate, MeterResponse
 from app.users.models import User, UserRole
-from app.core.deps import get_current_user, require_role
+from app.core.deps import get_current_user, require_role, check_branch_access, filter_by_branch_scope
+from app.core.audit import log_audit
 
 router = APIRouter(prefix="/api/meters", tags=["meters"])
 
@@ -18,7 +19,11 @@ def get_meters(
 ):
     query = db.query(Meter)
     if branch_id:
+        # явный фильтр по отделению — проверяем область доступа (403 для чужих)
+        check_branch_access(current_user, branch_id, db)
         query = query.filter(Meter.branch_id == branch_id)
+    # область по роли: admin — все, РМ — регион, остальные — своё отделение
+    query = filter_by_branch_scope(query, current_user, Meter)
     return query.offset(skip).limit(limit).all()
 
 @router.post("", response_model=MeterResponse, status_code=201)
@@ -27,6 +32,9 @@ def create_meter(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role([UserRole.ADMIN, UserRole.BRANCH_HEAD]))
 ):
+    # создать счётчик можно только в отделении своей области (maintenance — запрещено)
+    check_branch_access(current_user, meter_data.branch_id, db, require_write=True)
+
     existing = db.query(Meter).filter(Meter.serial_number == meter_data.serial_number).first()
     if existing:
         raise HTTPException(status_code=400, detail="Счётчик с таким серийным номером уже существует")
@@ -35,6 +43,8 @@ def create_meter(
     db.add(new_meter)
     db.commit()
     db.refresh(new_meter)
+    log_audit(db, user_id=current_user.id, entity_type="meter", entity_id=new_meter.id,
+              action="create", details={"serial_number": new_meter.serial_number, "branch_id": new_meter.branch_id})
     return new_meter
 
 @router.patch("/{meter_id}", response_model=MeterResponse)
@@ -47,6 +57,8 @@ def update_meter(
     meter = db.query(Meter).filter(Meter.id == meter_id).first()
     if not meter:
         raise HTTPException(status_code=404, detail="Счётчик не найден")
+    # редактирование — в пределах области доступа, maintenance только читает
+    check_branch_access(current_user, meter.branch_id, db, require_write=True)
     
     update_data = meter_data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
@@ -54,4 +66,6 @@ def update_meter(
     
     db.commit()
     db.refresh(meter)
+    log_audit(db, user_id=current_user.id, entity_type="meter", entity_id=meter.id,
+              action="update", details=update_data)
     return meter

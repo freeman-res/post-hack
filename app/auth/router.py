@@ -7,7 +7,7 @@ from app.users.models import User
 from app.core.security import verify_password, create_access_token
 from app.core.config import settings
 from app.core.deps import get_current_user
-
+from app.users.schemas import UserResponse
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 @router.post("/login")
@@ -24,12 +24,16 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     )
     return {"access_token": access_token, "token_type": "bearer"}
 
-@router.get("/me")
-def read_users_me(current_user: User = Depends(get_current_user)):
+@router.get("/me", response_model=UserResponse)
+def get_me(current_user: User = Depends(get_current_user)):
+    # Приводим роль к строке безопасно
+    role_str = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
+    
     return {
         "id": current_user.id,
         "email": current_user.email,
-        "role": current_user.role.value,
+        "role": role_str.lower(),  # <-- Всегда lowercase строка
+        "region_id": current_user.region_id,
         "branch_id": current_user.branch_id,
-        "region_id": current_user.region_id
+        "is_active": current_user.is_active
     }

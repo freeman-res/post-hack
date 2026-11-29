@@ -2,7 +2,7 @@ from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, Date
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.database.base import Base
-
+from app.branches.photo_models import BranchPhoto
 class Region(Base):
     __tablename__ = "regions"
     id = Column(Integer, primary_key=True, index=True)
@@ -14,6 +14,7 @@ class BranchType(Base):
     __tablename__ = "branch_types"
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False, unique=True)
+    is_archived = Column(Boolean, default=False, nullable=False)
 
 class Branch(Base):
     __tablename__ = "branches"
@@ -30,9 +31,9 @@ class Branch(Base):
     work_hours = Column(String, nullable=True)
     responsible_person = Column(String, nullable=True)
     photo_url = Column(String, nullable=True)
-    is_archived = Column(Boolean, default=False, index=True)
+    is_archived = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
-
+    photos = relationship("BranchPhoto", back_populates="branch", cascade="all, delete-orphan")
     region = relationship("Region", back_populates="branches")
     branch_type = relationship("BranchType")
     users = relationship("User", back_populates="branch")

@@ -80,7 +80,7 @@ def update_branch(
     branch_id: int,
     branch_data: BranchUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_role([UserRole.ADMIN, UserRole.REGIONAL_MANAGER]))
 ):
     branch = db.query(Branch).filter(Branch.id == branch_id).first()
     if not branch:

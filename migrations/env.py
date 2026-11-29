@@ -17,7 +17,8 @@ from app.core.config import settings
 from app.users.models import User
 from app.branches.models import Region, Branch, BranchType
 from app.resources.models import ResourceType, Meter, MeterReading, Tariff, Attendance
-
+from app.core.audit_models import AuditLog
+from app.branches.photo_models import BranchPhoto
 config = context.config
 
 # Берем URL из нашего .env файла

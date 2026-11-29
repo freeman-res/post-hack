@@ -57,15 +57,18 @@ def update_user(
         raise HTTPException(status_code=404, detail="Пользователь не найден")
     
     # обычный пользователь может менять только свои данные
-    if current_user.role != UserRole.ADMIN and current_user.id != user_id:
+    if current_user.role != "admin" and current_user.id != user_id:
         raise HTTPException(status_code=403, detail="Недостаточно прав для изменения другого пользователя")
     
-    #  только админ может менять роль
     update_data = user_data.model_dump(exclude_unset=True)
-    if "role" in update_data and current_user.role != UserRole.ADMIN:
-        raise HTTPException(status_code=403, detail="Только администратор может изменять роли")
     
-    # Если пришёл пароль — хешируем его
+    #Только админ может менять роль, branch_id, region_id
+    protected_fields = ["role", "branch_id", "region_id"]
+    for field in protected_fields:
+        if field in update_data and current_user.role != "admin":
+            raise HTTPException(status_code=403, detail=f"Только администратор может изменять поле '{field}'")
+    
+    # Если пришёл пароль — хешируем
     if "password" in update_data:
         update_data["hashed_password"] = get_password_hash(update_data.pop("password"))
     

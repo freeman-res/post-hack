@@ -29,7 +29,8 @@ class Meter(Base):
     verification_date = Column(DateTime, nullable=True)
     next_verification_date = Column(DateTime, nullable=True)
     status = Column(String, default="active", nullable=False)
-    initial_reading = Column(Integer, nullable=False, default=0)
+    initial_reading = Column(Float, default=0.0, nullable=False)
+   
     created_at = Column(DateTime, default=datetime.utcnow)
 
     branch = relationship("Branch")
@@ -43,7 +44,7 @@ class MeterReading(Base):
     id = Column(Integer, primary_key=True, index=True)
     meter_id = Column(Integer, ForeignKey("meters.id"), nullable=False)
     reading_date = Column(DateTime, nullable=False)
-    value = Column(Integer, nullable=False)  # Накопительное показание
+    value = Column(Float, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     meter = relationship("Meter", back_populates="readings")

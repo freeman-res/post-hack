@@ -11,7 +11,7 @@ class MeterCreate(BaseModel):
     verification_date: Optional[datetime] = None
     next_verification_date: Optional[datetime] = None
     status: MeterStatus = MeterStatus.ACTIVE
-    initial_reading: int = 0
+    initial_reading: float = 0
 
 class MeterUpdate(BaseModel):
     serial_number: Optional[str] = None
@@ -28,8 +28,19 @@ class MeterResponse(BaseModel):
     verification_date: Optional[datetime]
     next_verification_date: Optional[datetime]
     status: MeterStatus
-    initial_reading: int
+    initial_reading: float 
     created_at: datetime
 
+    class Config:
+        from_attributes = True
+class ReadingResponse(BaseModel):
+    id: int
+    meter_id: int
+    reading_date: datetime
+    value: float
+    consumption: float  # <-- БЫЛО int, СТАЛО float
+    cost: Optional[float] = None
+    created_at: Optional[datetime] = None
+    
     class Config:
         from_attributes = True

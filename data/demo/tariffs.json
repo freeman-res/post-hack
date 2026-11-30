@@ -1,0 +1,7 @@
+[
+{"id": 1000, "resource_type_id": 1000, "price": 6.8, "valid_from": "2024-01-01", "valid_to": null},
+{"id": 1001, "resource_type_id": 1001, "price": 2600.0, "valid_from": "2024-01-01", "valid_to": null},
+{"id": 1002, "resource_type_id": 1002, "price": 55.0, "valid_from": "2024-01-01", "valid_to": null},
+{"id": 1003, "resource_type_id": 1003, "price": 240.0, "valid_from": "2024-01-01", "valid_to": null},
+{"id": 1004, "resource_type_id": 1004, "price": 8.5, "valid_from": "2024-01-01", "valid_to": null}
+]

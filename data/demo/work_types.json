@@ -1,0 +1,6 @@
+[
+{"id": 1000, "name": "Уборка", "code": "cleaning", "description": null, "default_periodicity": "weekly"},
+{"id": 1001, "name": "Техническое обслуживание", "code": "maintenance", "description": null, "default_periodicity": "monthly"},
+{"id": 1002, "name": "Поверка приборов учёта", "code": "meter_verification", "description": null, "default_periodicity": "once"},
+{"id": 1003, "name": "Ремонт", "code": "repair", "description": null, "default_periodicity": "once"}
+]

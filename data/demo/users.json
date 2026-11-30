@@ -1,0 +1,22 @@
+[
+{"id": 1000, "email": "demo1000@post.ru", "role": "admin", "region_id": null, "branch_id": null},
+{"id": 1001, "email": "demo1001@post.ru", "role": "regional_manager", "region_id": 1000, "branch_id": null},
+{"id": 1002, "email": "demo1002@post.ru", "role": "regional_manager", "region_id": 1001, "branch_id": null},
+{"id": 1003, "email": "demo1003@post.ru", "role": "regional_manager", "region_id": 1002, "branch_id": null},
+{"id": 1004, "email": "demo1004@post.ru", "role": "regional_manager", "region_id": 1003, "branch_id": null},
+{"id": 1005, "email": "demo1005@post.ru", "role": "regional_manager", "region_id": 1004, "branch_id": null},
+{"id": 1006, "email": "demo1006@post.ru", "role": "branch_head", "region_id": 1000, "branch_id": 1000},
+{"id": 1007, "email": "demo1007@post.ru", "role": "branch_head", "region_id": 1001, "branch_id": 1001},
+{"id": 1008, "email": "demo1008@post.ru", "role": "branch_head", "region_id": 1002, "branch_id": 1002},
+{"id": 1009, "email": "demo1009@post.ru", "role": "branch_head", "region_id": 1003, "branch_id": 1003},
+{"id": 1010, "email": "demo1010@post.ru", "role": "branch_head", "region_id": 1004, "branch_id": 1004},
+{"id": 1011, "email": "demo1011@post.ru", "role": "employee", "region_id": 1000, "branch_id": 1000},
+{"id": 1012, "email": "demo1012@post.ru", "role": "employee", "region_id": 1001, "branch_id": 1001},
+{"id": 1013, "email": "demo1013@post.ru", "role": "employee", "region_id": 1002, "branch_id": 1002},
+{"id": 1014, "email": "demo1014@post.ru", "role": "employee", "region_id": 1003, "branch_id": 1003},
+{"id": 1015, "email": "demo1015@post.ru", "role": "employee", "region_id": 1004, "branch_id": 1004},
+{"id": 1016, "email": "demo1016@post.ru", "role": "maintenance", "region_id": 1000, "branch_id": 1000},
+{"id": 1017, "email": "demo1017@post.ru", "role": "maintenance", "region_id": 1001, "branch_id": 1001},
+{"id": 1018, "email": "demo1018@post.ru", "role": "maintenance", "region_id": 1002, "branch_id": 1002},
+{"id": 1019, "email": "demo1019@post.ru", "role": "maintenance", "region_id": 1003, "branch_id": 1003}
+]

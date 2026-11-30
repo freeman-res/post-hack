@@ -76,6 +76,9 @@ def load_analytics(db: Session, user: User) -> Analytics:
         unit = resources[resource_id].unit if resource_id in resources else ""
         per_meter = {}
         months = set()
+        first_day_cadence = all(
+            reading.reading_date.day == 1 for meter in group for reading in readings[meter.id]
+        )
         for meter in group:
             latest = {}
             for reading in readings[meter.id]:
@@ -83,7 +86,13 @@ def load_analytics(db: Session, user: User) -> Analytics:
                 latest[key] = reading
                 months.add(key)
             per_meter[meter.id] = latest
-        for year, month in sorted(months):
+        if not months:
+            continue
+        first = min(date(year, month, 1) for year, month in months)
+        last = max(date(year, month, 1) for year, month in months)
+        current = _month_after(first.year, first.month)
+        while current <= last:
+            year, month = current.year, current.month
             current = date(year, month, 1)
             previous = date(year - (month == 1), (month - 2) % 12 + 1, 1)
             deltas = []
@@ -110,12 +119,14 @@ def load_analytics(db: Session, user: User) -> Analytics:
             price = cost / amount if cost is not None and amount else (
                 prices[0] if complete and len(set(prices)) == 1 else None
             )
+            period_start = previous if first_day_cadence else current
             observations.append(Observation(
-                branch_id, resource_id, unit, current, _month_after(year, month),
+                branch_id, resource_id, unit, period_start, _month_after(period_start.year, period_start.month),
                 amount, cost,
-                price, attendance.get((branch_id, year, month)),
+                price, attendance.get((branch_id, period_start.year, period_start.month)),
                 "actual" if complete else "missing",
             ))
+            current = _month_after(year, month)
 
     equipment = {row.id: row.name for row in db.query(Equipment).filter(Equipment.branch_id.in_(ids))}
     works = [

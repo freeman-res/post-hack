@@ -1,5 +1,10 @@
 # post-hack
 
+Для общей сборки: [проверка PostgreSQL](docs/POSTGRESQL_VERIFICATION.md),
+[подключение установленной модели на Linux](docs/QWEN_LOCAL_SETUP.md),
+[проверка аномалий](docs/ANOMALY_VALIDATION.md).
+Текущий локальный запуск: [PostgreSQL и FastAPI](docs/LOCAL_POSTGRES_RUNNING.md).
+
 Сервис учёта энергоресурсов отделений. Приложение FastAPI лежит в корне
 репозитория: `app/`, миграции — в `migrations/`, тесты — в `tests/`.
 

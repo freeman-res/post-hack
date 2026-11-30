@@ -1,6 +1,7 @@
 """Optional OpenAI-compatible chat endpoint (local or approved remote model)."""
 
 import json
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -9,6 +10,13 @@ from app.core.config import settings
 
 class ProviderError(Exception):
     pass
+
+
+RESPONSE_INSTRUCTION = (
+    " Отвечай прямо на вопрос, обычно в 1–3 предложениях. Не пересказывай весь JSON. "
+    "Если спрашивают число отделений, бери его из overview.branch_count. "
+    "Не делай выводов, которых нет в данных."
+)
 
 
 SYSTEM_PROMPT = (
@@ -38,16 +46,26 @@ class OpenAICompatibleProvider:
             "model": self.model,
             "temperature": 0.1,
             "stream": False,
+            "max_tokens": 400,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": SYSTEM_PROMPT + RESPONSE_INSTRUCTION},
                 {"role": "user", "content": (
                     "Вопрос: " + question + "\nДанные (JSON): "
                     + json.dumps(context, ensure_ascii=False)
+                    + "\nКраткая сводка: " + json.dumps({
+                        "period": context.get("period"),
+                        "overview": context.get("overview"),
+                        "source_counts": context.get("source_counts"),
+                    }, ensure_ascii=False)
+                    + "\nОтветь на вопрос кратко: " + question
                 )},
             ],
         }
-        client = self.client or httpx.Client()
+        client = self.client
         try:
+            if client is None:
+                local = urlsplit(self.base_url).hostname in {"localhost", "127.0.0.1", "::1"}
+                client = httpx.Client(trust_env=not local)
             response = client.post(
                 f"{self.base_url}/chat/completions", headers=headers,
                 json=payload, timeout=self.timeout_seconds,
@@ -57,11 +75,11 @@ class OpenAICompatibleProvider:
             if not isinstance(answer, str) or not answer.strip():
                 raise ProviderError("Model returned an empty answer")
             return answer.strip()
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
+        except (httpx.HTTPError, ImportError, ValueError, KeyError, IndexError, TypeError) as exc:
             # Do not include response bodies or request headers in the API error.
             raise ProviderError("Model endpoint failed or returned an invalid response") from exc
         finally:
-            if self.client is None:
+            if self.client is None and client is not None:
                 client.close()
 
 

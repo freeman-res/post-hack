@@ -58,7 +58,7 @@ class MeterReading(Base):
     reading_date = Column(DateTime, nullable=False)
     value = Column(Numeric(12, 4), nullable=False)
     # Автор внесения показания (ТЗ п. 5: "автор, дата внесения, источник")
-    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     # Источник показания: manual | import | api
     source = Column(String, default="manual", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)

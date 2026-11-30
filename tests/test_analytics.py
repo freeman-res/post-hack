@@ -102,3 +102,25 @@ def test_peer_baseline_cannot_use_other_region():
     a = Analytics(branches, rows, [], Principal(1, "admin"))
     q = Query(date(2026, 10, 1), date(2026, 10, 31))
     assert a.anomalies(q)["total"] == 0
+
+
+def test_same_calendar_month_prevents_seasonal_false_alert():
+    branch = Branch(1, "Demo", 1, 1, D("100"), "9-18")
+    observations = [row(1, 2025, 3, 100), row(1, 2025, 4, 20),
+                    row(1, 2025, 5, 10), row(1, 2026, 3, 105)]
+    a = Analytics([branch], observations, [], Principal(1, "admin"))
+    q = Query(date(2026, 3, 1), date(2026, 3, 31))
+    result = a.anomalies(q, include_all=True)["items"][0]
+    assert result["method"] == "own_same_month"
+    assert result["baseline"] == "100.00"
+    assert result["status"] == "normal"
+
+
+def test_summer_heating_above_zero_baseline_is_alert():
+    branch = Branch(1, "Demo", 1, 1, D("100"), "9-18")
+    a = Analytics([branch], [row(1, 2025, 7, 0), row(1, 2026, 7, 5)], [],
+                  Principal(1, "admin"))
+    alert = a.anomalies(Query(date(2026, 7, 1), date(2026, 7, 31)))["items"][0]
+    assert alert["baseline"] == "0.00"
+    assert alert["difference"] == "5.00"
+    assert alert["deviation_pct"] is None

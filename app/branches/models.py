@@ -34,7 +34,7 @@ class Branch(Base):
     work_hours = Column(String, nullable=True)
     responsible_person = Column(String, nullable=True)
     photo_url = Column(String, nullable=True)
-    is_archived = Column(Boolean, default=False, nullable=False)
+    is_archived = Column(Boolean, default=False, nullable=False, index=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     photos = relationship("BranchPhoto", back_populates="branch", cascade="all, delete-orphan")
     region = relationship("Region", back_populates="branches")

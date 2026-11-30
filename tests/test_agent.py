@@ -1,5 +1,8 @@
 import httpx
 import pytest
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from app.agent.api import get_provider
 from app.agent.provider import OpenAICompatibleProvider, ProviderError
@@ -75,6 +78,9 @@ def test_http_provider_contract_and_safe_errors():
         )
     assert requests[0].url.path == "/v1/chat/completions"
     assert requests[0].method == "POST"
+    payload = requests[0].read().decode("utf-8")
+    assert json.loads(payload)["max_tokens"] == 400
+    assert json.loads(payload)["messages"][-1]["content"].endswith("Почему рост?")
 
     with httpx.Client(transport=httpx.MockTransport(
             lambda request: httpx.Response(500, text="private-provider-error"))) as client:
@@ -84,3 +90,34 @@ def test_http_provider_contract_and_safe_errors():
             provider.answer("test", {})
     assert "private-provider-error" not in str(caught.value)
     assert "secret" not in str(caught.value)
+
+
+def test_local_model_bypasses_environment_socks_proxy(monkeypatch):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_args):
+            pass
+
+        def do_POST(self):
+            assert self.path == "/v1/chat/completions"
+            response = json.dumps({"choices": [{"message": {"content": "OK"}}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(response)))
+            self.end_headers()
+            self.wfile.write(response)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    for name in ("ALL_PROXY", "HTTP_PROXY", "HTTPS_PROXY"):
+        monkeypatch.setenv(name, "socks5://127.0.0.1:9")
+    monkeypatch.setenv("NO_PROXY", "")
+    try:
+        provider = OpenAICompatibleProvider(
+            f"http://127.0.0.1:{server.server_port}/v1", "llama3.1:8b"
+        )
+        assert provider.answer("How many branches?", {"branch_count": 1}) == "OK"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)

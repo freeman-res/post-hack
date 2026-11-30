@@ -124,6 +124,17 @@ class Analytics:
         branches, rows = self._selected(query)
         peer_branches = {b.id: b for b in self.branches.values() if self._accessible(b)
                          and (query.region_id is None or b.region_id == query.region_id)}
+        history = defaultdict(list)
+        peer_history = defaultdict(list)
+        for past in self.observations:
+            branch = self.branches.get(past.branch_id)
+            if branch is None or past.quality != "actual" or past.consumption is None:
+                continue
+            history[(past.branch_id, past.resource_type_id, past.unit)].append(past)
+            if past.branch_id in peer_branches and branch.area_m2 is not None and branch.area_m2 > 0:
+                peer_history[(branch.region_id, branch.branch_type_id, branch.opening_hours,
+                              past.resource_type_id, past.unit, past.period_start, past.period_end)].append(
+                    (past.branch_id, past.consumption / branch.area_m2))
         result = []
         for o in rows:
             b = branches[o.branch_id]
@@ -131,27 +142,30 @@ class Analytics:
                 status, baseline, method, peer_base = "insufficient_data", None, None, None
             else:
                 normalized = o.consumption / b.area_m2
-                own = [p.consumption / b.area_m2 for p in self.observations
-                       if p.branch_id == b.id and p.resource_type_id == o.resource_type_id and p.unit == o.unit
-                       and p.period_end <= o.period_start and p.quality == "actual" and p.consumption is not None
+                own = [p.consumption / b.area_m2 for p in history[(b.id, o.resource_type_id, o.unit)]
+                       if p.period_end <= o.period_start
                        and (p.period_end - p.period_start).days == (o.period_end - o.period_start).days
                        and season(p.period_start.month) == season(o.period_start.month)]
-                peers = [p.consumption / peer_branches[p.branch_id].area_m2 for p in self.observations
-                         if p.branch_id in peer_branches and p.branch_id != b.id
-                         and peer_branches[p.branch_id].region_id == b.region_id
-                         and peer_branches[p.branch_id].branch_type_id == b.branch_type_id
-                         and peer_branches[p.branch_id].opening_hours == b.opening_hours
-                         and peer_branches[p.branch_id].area_m2 is not None and peer_branches[p.branch_id].area_m2 > 0
-                         and p.resource_type_id == o.resource_type_id and p.unit == o.unit
-                         and p.period_start == o.period_start and p.period_end == o.period_end
-                         and p.quality == "actual" and p.consumption is not None]
-                own_base = Decimal(median(own)) if len(own) >= 3 else None
+                same_month = [p.consumption / b.area_m2 for p in history[(b.id, o.resource_type_id, o.unit)]
+                              if p.period_end <= o.period_start
+                              and p.period_start.month == o.period_start.month
+                              and p.period_start.year < o.period_start.year]
+                peers = [value for branch_id, value in peer_history[(
+                    b.region_id, b.branch_type_id, b.opening_hours, o.resource_type_id,
+                    o.unit, o.period_start, o.period_end)] if branch_id != b.id]
+                own_base = (Decimal(median(same_month)) if same_month else
+                            Decimal(median(own)) if len(own) >= 3 else None)
                 peer_base = Decimal(median(peers)) if len(peers) >= 3 else None
                 baseline = own_base if own_base is not None else peer_base
-                method = "own_seasonal_median" if own_base is not None else ("peer_median" if peer_base is not None else None)
-                status = ("alert" if baseline is not None and baseline > 0
-                          and (normalized - baseline) / baseline * HUNDRED >= query.threshold_pct
-                          else "normal" if baseline is not None and baseline > 0 else "insufficient_data")
+                method = ("own_same_month" if same_month else "own_seasonal_median" if own_base is not None
+                          else "peer_median" if peer_base is not None else None)
+                if baseline is None or baseline < 0:
+                    status = "insufficient_data"
+                elif baseline == 0:
+                    status = "alert" if normalized > 0 else "normal"
+                else:
+                    status = ("alert" if (normalized - baseline) / baseline * HUNDRED >= query.threshold_pct
+                              else "normal")
             if not include_all and status != "alert":
                 continue
             actual = o.consumption / b.area_m2 if o.consumption is not None and b.area_m2 and b.area_m2 > 0 else None

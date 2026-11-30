@@ -77,3 +77,26 @@ def test_shared_models_monthly_delta_cost_scope_and_work():
         assert february["quality"] == "missing"
         assert february["consumption"] is None
         assert february["cost_rub"] is None
+
+
+def test_first_of_month_reading_reports_the_preceding_month():
+    engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        db.add_all([Region(id=1, name="A"), BranchType(id=1, name="post"),
+                    ResourceType(id=1, name="power", unit="kWh")])
+        db.flush()
+        db.add(Branch(id=1, index="1", name="One", region_id=1, city="A", address="A",
+                      branch_type_id=1, area=100))
+        db.add(User(id=1, email="admin@example.org", hashed_password="x", role="admin"))
+        db.add(Meter(id=1, serial_number="one", branch_id=1, resource_type_id=1,
+                     install_date=datetime(2025, 12, 1), initial_reading=0))
+        db.flush()
+        db.add_all([MeterReading(meter_id=1, reading_date=datetime(2026, 1, 1), value=100),
+                    MeterReading(meter_id=1, reading_date=datetime(2026, 2, 1), value=120),
+                    MeterReading(meter_id=1, reading_date=datetime(2026, 3, 1), value=160)])
+        db.commit()
+        items = load_analytics(db, db.get(User, 1)).consumption(
+            Query(date(2026, 1, 1), date(2026, 2, 28)))["items"]
+        assert [(item["period_start"], item["consumption"]) for item in items] == [
+            ("2026-01-01", "20.00"), ("2026-02-01", "40.00")]

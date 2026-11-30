@@ -145,15 +145,16 @@ def get_monthly_consumption(
     partial = {}
     # Keep the older endpoint's within-month result for multiple readings,
     # explicitly marked as partial when a previous-month baseline is absent.
-    if gaps:
+    meters = db.query(Meter).filter(Meter.branch_id == branch_id).all()
+    missing_types = {str(meter.resource_type_id) for meter in meters} - totals.keys()
+    if missing_types:
         month_start = datetime(year, month, 1)
         month_end = datetime(year + (month == 12), month % 12 + 1, 1)
-        meters = db.query(Meter).filter(Meter.branch_id == branch_id).all()
         by_type = {}
         incomplete = set()
         for meter in meters:
             key = str(meter.resource_type_id)
-            if key not in gaps:
+            if key not in missing_types:
                 continue
             values = [
                 row.value for row in db.query(MeterReading).filter(

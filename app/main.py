@@ -32,12 +32,6 @@ from app.resources.attendance_router import router as attendance_router
 from app.core_endpoints import router as core_router
 from app.resources.export_router import router as export_router
 
-# ТЗ п. 11 (границы ответственности): бизнес-логика эксплуатации — зона
-# ответственности другого разработчика, backend её не разрабатывает и не
-# подключает. Модуль app/maintenance/ оставлен в репозитории нетронутым;
-# роутер отключён до согласования с владельцем модуля.
-# from app.maintenance.router import router as works_router
-
 # Регистрация роутеров
 app.include_router(auth_router)
 app.include_router(users_router)
@@ -50,7 +44,6 @@ app.include_router(maintenance_router)
 app.include_router(dictionaries_router)
 app.include_router(analytics_router)
 app.include_router(agent_router)
-# app.include_router(works_router)  # ТЗ п. 11 — модуль эксплуатации (см. комментарий выше)
 app.include_router(attendance_router)
 app.include_router(import_router)
 app.include_router(core_router)

@@ -7,8 +7,7 @@ python scripts/seed.py                    # демо-данные Арины
 python data/generate_data.py --load       # синтетические данные, ID с 1000
 pytest
 ```
-Сейчас `seed.py` на чистой БД падает из-за типа `users.role`. До исправления у Арины
-примените `fixes_for_arina.patch` и ещё раз выполните `alembic upgrade head`.
+Перед запуском Docker скопируйте `.env.example` в `.env` и задайте пароль и ключ.
 
 Демо-пользователи генератора: `demo1000@post.ru` (admin), `demo1001`–`demo1005` (региональные менеджеры),
 `demo1006`–`demo1010` (руководители), `demo1011`–`demo1015` (сотрудники), `demo1016`–`demo1019` (техники).

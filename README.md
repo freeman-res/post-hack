@@ -1,14 +1,29 @@
-# Почта.Энерго
+# Почта.Энерго - MVP контроля энергопотребления отделений
 
-Сервис для учёта ресурсов и работ в сети почтовых отделений. Backend предоставляет карточки отделений, счётчики, ввод показаний, расчёт стоимости, журнал работ, поиск перерасхода и рекомендации. В демонстрации используются **синтетические данные**. Текстовый помощник подключается к Ollama через совместимый с OpenAI API и работает только при доступной модели.
+**Полный запуск React, FastAPI, PostgreSQL и SSH-туннеля к Ollama:** [инструкция для Windows](docs/RUN_DEMO_WINDOWS.md).
 
-## Состав проекта
+Сервис ведёт карточки отделений, счётчики и показания, плановые работы,
+рассчитывает расход и стоимость ресурсов, сравнивает отделения, отмечает
+возможный перерасход и формирует рекомендации. Данные для демонстрации
+синтетические. Backend — FastAPI, SQLAlchemy, PostgreSQL, Alembic; помощник
+использует существующую модель `llama3.1:8b` через совместимый с OpenAI API
+Ollama. Помощник работает в режиме чтения.
 
-Рабочее приложение: `app/` (FastAPI, SQLAlchemy), `frontend/` (React + TypeScript + Vite), `migrations/` (Alembic), `data/` (генератор и JSON), `tests/` (pytest). Каталог `backend/` в некоторых старых локальных копиях является отдельным каркасом; backend запускается как `app.main` **из корня** проекта.
+## Состав репозитория
 
-## Локальный запуск на Windows
+- `app/` — HTTP API и бизнес-логика;
+- `frontend/` — React-клиент (Vite), обращающийся к FastAPI через `/api`;
+- `migrations/` — миграции PostgreSQL;
+- `data/generate_data.py`, `data/demo/` — воспроизводимый набор демо-данных;
+- `tests/` — автоматические тесты;
+- `docs/` — архитектура, контракты и пояснения;
+- `requirements.txt`, `.env.example` — зависимости и пример конфигурации.
 
-Нужны Python 3.13, PostgreSQL (проверялась версия 18) и доступ к пакетам из `requirements.txt`. Создайте новую пустую базу, например `post_hack_demo`, затем из корня:
+Локальные `.env`, `.venv`, `.local_pg` и файлы БД исключены из Git. Для
+проверки используйте собственную пустую PostgreSQL-базу; пароль в репозиторий
+не добавляйте. Локальный запуск проверялся с Python 3.13 и PostgreSQL 18.
+
+## Запуск backend без Docker (PowerShell, из корня проекта)
 
 ```powershell
 python -m venv .venv
@@ -16,7 +31,10 @@ python -m venv .venv
 Copy-Item .env.example .env
 ```
 
-В `.env` задайте `DATABASE_URL` новой базы, пароль и новый `SECRET_KEY` (`python -c "import secrets; print(secrets.token_urlsafe(48))"`). Не сохраняйте реальные секреты в Git. Порт `5438` из шаблона относится к Docker Compose; для установленной локально PostgreSQL обычно используется `5432`. Затем:
+В `.env` задайте `DATABASE_URL` для **своей пустой** PostgreSQL-базы,
+случайный `SECRET_KEY` и при необходимости `ALLOWED_ORIGINS`. В примере порт
+`5438` относится к `docker-compose.yml`; у установленной PostgreSQL обычно
+используется `5432`. После создания базы:
 
 ```powershell
 .\.venv\Scripts\python.exe -m alembic upgrade head
@@ -26,26 +44,40 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Проверка: `http://127.0.0.1:8000/health` и `http://127.0.0.1:8000/docs`. Локальный демо-аккаунт: `demo1000@post.ru`, пароль `password123` (только синтетическая база). Генератор имеет фиксированные ID от 1000, поэтому запускайте его только на отдельной демо-БД.
+Откройте `http://127.0.0.1:8000/health` и `http://127.0.0.1:8000/docs`.
+Демо-аккаунт генератора: `demo1000@post.ru`, пароль `password123` (только
+для локальной демонстрации). Повторная загрузка демо-данных идемпотентна;
+используйте её только на отдельной демо-базе, так как ID начинаются с 1000.
 
-Во втором терминале запустите React-клиент (Node.js 20.19+ или 22.12+):
+В другом терминале запустите клиент:
 
 ```powershell
 cd frontend
-npm ci
-npm run build
-npm run dev
+Copy-Item .env.example .env
+npm.cmd ci
+npm.cmd run dev
 ```
 
-Откройте `http://127.0.0.1:5173`. Vite перенаправляет `/api` и `/uploads` на backend по `127.0.0.1:8000`. Вход, реестр, показания, работы, аналитика, рекомендации и помощник используют реальные API. Приложение не требует облачных ресурсов для обычных сценариев.
+Сайт откроется по адресу `http://127.0.0.1:5173`. В `frontend/.env` оставьте
+`VITE_MOCK_*=false` и `VITE_PROXY_TARGET=http://127.0.0.1:8000` для работы
+с реальным API. Если `.env` уже существует, проверьте его вместо перезаписи.
 
-AI не требуется для остальных эндпоинтов. Если нужен помощник, укажите `AI_BASE_URL=http://127.0.0.1:11434/v1` и `AI_MODEL=llama3.1:8b` в `.env`, поднимите Ollama или SSH-туннель и перезапустите backend. См. [настройку модели](docs/QWEN_LOCAL_SETUP.md).
+Помощник необязателен для запуска API. Для него нужны `AI_BASE_URL` и
+`AI_MODEL` в `.env`; пример подключения имеющейся модели на отдельном
+Linux-сервере — в [инструкции](docs/QWEN_LOCAL_SETUP.md). Не передавайте
+клиенту адрес Ollama: клиент обращается к `/api/agent/ask` с JWT.
 
 ## Проверка и материалы
 
-- [Техническая документация для жюри](docs/SUBMISSION_TECHNICAL.md): архитектура, роли, данные, правила расчётов, API, ограничения.
-- [Сценарий видеопрезентации](docs/SUBMISSION_VIDEO_SCRIPT.md).
-- [Проверка аномалий](docs/ANOMALY_VALIDATION.md) и [миграций PostgreSQL](docs/POSTGRESQL_VERIFICATION.md).
-- Основные маршруты и схема запроса: `/docs`; для аналитики `/api/analytics/overview`, `/compare`, `/anomalies`, `/recommendations`, для агента `/api/agent/ask`.
+Основные методы: `/api/branches`, `/api/meters`, `/api/readings`,
+`/api/maintenance`, `/api/analytics/overview`, `/api/analytics/anomalies`,
+`/api/analytics/recommendations`, `/api/agent/ask`. Полный список — `/docs`.
 
-Для сдачи код должен оказаться в выданном GitLab-репозитории. В нём `main` защищён: отправляйте рабочую ветку и создавайте Merge Request в `main`. CI/CD на площадке не используется; запуск и проверки проводятся локально.
+- [Техническая документация для жюри](docs/SUBMISSION_TECHNICAL.md)
+- [Проверка расчёта аномалий](docs/ANOMALY_VALIDATION.md)
+- [Проверка миграций на PostgreSQL](docs/POSTGRESQL_VERIFICATION.md)
+- [Инструкция для локального запуска на текущем компьютере](docs/LOCAL_POSTGRES_RUNNING.md)
+
+Для сдачи используется **выданный команде GitLab-репозиторий Codenrock**:
+после push в рабочую ветку создаётся Merge Request в защищённую `main`.
+GitHub-копия проекта не является местом сдачи.

@@ -1,0 +1,8 @@
+body { margin: 0; }
+.skip-link {
+  position: absolute; left: -999px; top: 8px; z-index: 1000;
+  background: #fff; padding: 8px 12px; border-radius: 6px;
+}
+.skip-link:focus { left: 8px; }
+:focus-visible { outline: 2px solid #0b5cc7; outline-offset: 2px; }
+.page-narrow { max-width: 1200px; margin: 0 auto; }
